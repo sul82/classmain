@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>오늘의 수업 준비</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --board:#213A2E;
+    --board-2:#1A2F25;
+    --wood:#8A6339;
+    --wood-dark:#5E4224;
+    --wood-light:#A97D4B;
+    --chalk-white:#F2EEE1;
+    --chalk-yellow:#F0C93D;
+    --chalk-coral:#F0897C;
+    --chalk-blue:#79ABD9;
+    --chalk-mint:#8ED1A7;
+    --chalk-orange:#F0A75C;
+    --dim:rgba(242,238,225,0.45);
+  }
+
+  *{box-sizing:border-box;}
+
+  body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+    font-family:'Noto Sans KR', sans-serif;
+    background:
+      radial-gradient(circle at 20% 10%, #2b4a3a 0%, transparent 45%),
+      radial-gradient(circle at 85% 90%, #1c3125 0%, transparent 50%),
+      #17241d;
+    color:var(--chalk-white);
+  }
+
+  /* wooden frame */
+  .frame{
+    width:100%;
+    max-width:920px;
+    padding:18px;
+    border-radius:14px;
+    background:
+      repeating-linear-gradient(100deg, var(--wood) 0px, var(--wood-light) 3px, var(--wood) 7px),
+      var(--wood-dark);
+    box-shadow:0 30px 60px -20px rgba(0,0,0,0.6), inset 0 0 0 3px rgba(0,0,0,0.15);
+  }
+
+  .board{
+    position:relative;
+    border-radius:6px;
+    padding:34px 30px 30px;
+    overflow:hidden;
+    background:
+      radial-gradient(ellipse at 30% 0%, rgba(255,255,255,0.05), transparent 60%),
+      radial-gradient(ellipse at 80% 100%, rgba(255,255,255,0.04), transparent 55%),
+      var(--board);
+    box-shadow:inset 0 0 40px rgba(0,0,0,0.45), inset 0 0 90px rgba(0,0,0,0.3);
+  }
+
+  /* faint chalk dust texture */
+  .board::before{
+    content:"";
+    position:absolute; inset:0;
+    background-image:
+      radial-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+      radial-gradient(rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size:60px 60px, 37px 37px;
+    background-position:0 0, 15px 20px;
+    pointer-events:none;
+  }
+
+  header.title-block{
+    position:relative;
+    text-align:center;
+    margin-bottom:26px;
+  }
+  header.title-block h1{
+    font-family:'Gaegu', sans-serif;
+    font-weight:700;
+    font-size:clamp(28px, 4.5vw, 40px);
+    margin:0 0 4px;
+    letter-spacing:0.5px;
+  }
+  header.title-block p{
+    margin:0;
+    font-size:14px;
+    color:var(--dim);
+  }
+  header.title-block .chalk-line{
+    width:120px;
+    height:3px;
+    margin:14px auto 0;
+    border-radius:3px;
+    background:repeating-linear-gradient(90deg, var(--chalk-white) 0 8px, transparent 8px 13px);
+    opacity:0.55;
+  }
+
+  /* ===== TIMER ===== */
+  .timer-section{
+    display:flex;
+    flex-wrap:wrap;
+    gap:32px;
+    align-items:center;
+    justify-content:center;
+    padding-bottom:28px;
+    margin-bottom:26px;
+    border-bottom:2px dashed rgba(242,238,225,0.18);
+  }
+
+  .ring-wrap{
+    position:relative;
+    width:230px;
+    height:230px;
+    flex-shrink:0;
+  }
+  .ring-wrap svg{ width:100%; height:100%; transform:rotate(-90deg); }
+  .ring-track{ fill:none; stroke:rgba(242,238,225,0.14); stroke-width:14; }
+  .ring-progress{
+    fill:none;
+    stroke:var(--chalk-yellow);
+    stroke-width:14;
+    stroke-linecap:round;
+    filter:url(#chalkRough);
+    transition:stroke-dashoffset 0.25s linear, stroke 0.3s;
+  }
+  .ring-center{
+    position:absolute; inset:0;
+    display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    text-align:center;
+  }
+  .ring-center .time{
+    font-family:'Gaegu', sans-serif;
+    font-weight:700;
+    font-size:44px;
+    line-height:1;
+  }
+  .ring-center .state{
+    margin-top:6px;
+    font-size:13px;
+    color:var(--dim);
+    min-height:16px;
+  }
+  .dust-pivot{
+    position:absolute; inset:0;
+    pointer-events:none;
+  }
+  .dust{
+    position:absolute;
+    width:5px; height:5px;
+    border-radius:50%;
+    background:var(--chalk-yellow);
+    opacity:0.9;
+    animation:dustFall 0.9s ease-out forwards;
+  }
+  @keyframes dustFall{
+    to{ transform:translate(var(--dx), var(--dy)) scale(0.3); opacity:0; }
+  }
+
+  .ring-wrap.warning .ring-progress{ stroke:var(--chalk-orange); }
+  .ring-wrap.warning .time{ animation:warnPulse 1s ease-in-out infinite; color:var(--chalk-orange); }
+  @keyframes warnPulse{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.12); } }
+
+  .ring-wrap.ended .ring-progress{ stroke:var(--chalk-coral); }
+  .end-flash{
+    position:absolute; inset:-40px;
+    border-radius:50%;
+    background:radial-gradient(circle, rgba(240,137,124,0.35), transparent 70%);
+    opacity:0;
+  }
+  .ring-wrap.ended .end-flash{ animation:flashPulse 1s ease-in-out infinite; }
+  @keyframes flashPulse{ 0%,100%{opacity:0;} 50%{opacity:1;} }
+
+  .timer-controls{
+    flex:1 1 320px;
+    min-width:280px;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+
+  .chip-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  .chip{
+    font-family:'Noto Sans KR', sans-serif;
+    font-weight:700;
+    font-size:14px;
+    padding:8px 14px;
+    border-radius:20px;
+    border:2px dashed rgba(242,238,225,0.4);
+    background:transparent;
+    color:var(--chalk-white);
+    cursor:pointer;
+    transition:transform 0.15s, background 0.15s, border-color 0.15s;
+  }
+  .chip:hover{ transform:translateY(-2px) rotate(-1deg); border-color:var(--chalk-yellow); }
+  .chip.active{
+    background:var(--chalk-yellow);
+    color:#332703;
+    border-style:solid;
+    border-color:var(--chalk-yellow);
+  }
+
+  .custom-row{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  .custom-row label{ font-size:13px; color:var(--dim); }
+  .custom-row input{
+    width:58px;
+    padding:8px 10px;
+    border-radius:8px;
+    border:2px solid rgba(242,238,225,0.3);
+    background:rgba(0,0,0,0.2);
+    color:var(--chalk-white);
+    font-family:'Noto Sans KR', sans-serif;
+    font-size:14px;
+    text-align:center;
+  }
+  .custom-row input:focus{ outline:none; border-color:var(--chalk-yellow); }
+  .btn{
+    font-family:'Noto Sans KR', sans-serif;
+    font-weight:700;
+    font-size:14px;
+    padding:9px 16px;
+    border-radius:8px;
+    border:none;
+    cursor:pointer;
+    transition:transform 0.15s, filter 0.15s;
+  }
+  .btn:hover{ transform:translateY(-2px); filter:brightness(1.08); }
+  .btn:active{ transform:translateY(0); }
+  .btn-set{ background:rgba(242,238,225,0.16); color:var(--chalk-white); }
+
+  .main-controls{ display:flex; gap:10px; margin-top:4px; }
+  .btn-start{ background:var(--chalk-mint); color:#0f2a1a; flex:1; padding:12px 16px; font-size:16px; }
+  .btn-start.running{ background:var(--chalk-coral); color:#3a1210; }
+  .btn-reset{ background:transparent; color:var(--dim); border:2px solid rgba(242,238,225,0.3); }
+
+  /* ===== SHORTCUTS ===== */
+  .links-title{
+    font-family:'Gaegu', sans-serif;
+    font-size:22px;
+    margin:0 0 16px;
+    text-align:center;
+  }
+  .links-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(140px, 1fr));
+    gap:16px;
+  }
+  .link-card{
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:8px;
+    text-decoration:none;
+    padding:20px 12px 16px;
+    border-radius:10px;
+    border:2.5px dashed var(--card-color);
+    background:rgba(242,238,225,0.03);
+    color:var(--chalk-white);
+    transition:transform 0.2s, background 0.2s, box-shadow 0.2s;
+  }
+  .link-card:nth-child(odd){ transform:rotate(-1deg); }
+  .link-card:nth-child(even){ transform:rotate(1deg); }
+  .link-card:hover{
+    transform:translateY(-4px) rotate(0deg) scale(1.03);
+    background:rgba(242,238,225,0.09);
+    box-shadow:0 10px 20px -8px rgba(0,0,0,0.5);
+  }
+  .link-card .icon{ color:var(--card-color); }
+  .link-card .icon svg{ width:34px; height:34px; }
+  .link-card .name{
+    font-weight:700;
+    font-size:15px;
+  }
+  .link-card .desc{
+    font-size:11px;
+    color:var(--dim);
+    text-align:center;
+  }
+
+  .c-canva{ --card-color:var(--chalk-coral); }
+  .c-tkbell{ --card-color:var(--chalk-yellow); }
+  .c-ctool{ --card-color:var(--chalk-blue); }
+  .c-naver{ --card-color:var(--chalk-mint); }
+  .c-google{ --card-color:var(--chalk-white); }
+
+  @media (max-width:520px){
+    .timer-section{ flex-direction:column; }
+    .main-controls{ flex-direction:column; }
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <filter id="chalkRough" x="-20%" y="-20%" width="140%" height="140%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="noise"/>
+    <feDisplacementMap in="SourceGraphic" in2="noise" scale="3.2"/>
+  </filter>
+</svg>
+
+<div class="frame">
+  <div class="board">
+    <header class="title-block">
+      <h1>✏️ 오늘의 수업 준비</h1>
+      <p>타이머와 자주 쓰는 사이트를 한 화면에 모았어요</p>
+      <div class="chalk-line"></div>
+    </header>
+
+    <section class="timer-section">
+      <div class="ring-wrap" id="ringWrap">
+        <div class="end-flash"></div>
+        <svg viewBox="0 0 230 230">
+          <circle class="ring-track" cx="115" cy="115" r="100"></circle>
+          <circle class="ring-progress" id="ringProgress" cx="115" cy="115" r="100"
+                  stroke-dasharray="628.3" stroke-dashoffset="0"></circle>
+        </svg>
+        <div class="ring-center">
+          <div class="time" id="timeDisplay">05:00</div>
+          <div class="state" id="stateDisplay">준비됨</div>
+        </div>
+        <div class="dust-pivot" id="dustPivot"></div>
+      </div>
+
+      <div class="timer-controls">
+        <div class="chip-row" id="chipRow">
+          <button class="chip" data-min="1">1분</button>
+          <button class="chip" data-min="3">3분</button>
+          <button class="chip active" data-min="5">5분</button>
+          <button class="chip" data-min="10">10분</button>
+          <button class="chip" data-min="15">15분</button>
+          <button class="chip" data-min="20">20분</button>
+        </div>
+
+        <div class="custom-row">
+          <label>직접 설정</label>
+          <input type="number" id="customMin" min="0" max="99" placeholder="분">
+          <span>분</span>
+          <input type="number" id="customSec" min="0" max="59" placeholder="초">
+          <span>초</span>
+          <button class="btn btn-set" id="setBtn">설정</button>
+        </div>
+
+        <div class="main-controls">
+          <button class="btn btn-start" id="startBtn">▶ 시작</button>
+          <button class="btn btn-reset" id="resetBtn">↺ 초기화</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="links-section">
+      <h2 class="links-title">오늘의 바로가기</h2>
+      <div class="links-grid">
+        <a class="link-card c-canva" href="https://www.canva.com" target="_blank" rel="noopener">
+          <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z"/><path d="M8 13c1 2 3 3 4 1s3-1 4 1" stroke-linecap="round"/></svg></span>
+          <span class="name">Canva</span>
+          <span class="desc">디자인·자료 제작</span>
+        </a>
+        <a class="link-card c-tkbell" href="https://www.tkbell.co.kr" target="_blank" rel="noopener">
+          <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a5 5 0 0 0-5 5v3l-2 4h14l-2-4V8a5 5 0 0 0-5-5Z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg></span>
+          <span class="name">띵커벨</span>
+          <span class="desc">퀴즈·토의</span>
+        </a>
+        <a class="link-card c-ctool" href="https://ctool.co.kr" target="_blank" rel="noopener">
+          <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M9 20h6M12 16v4" stroke-linecap="round"/></svg></span>
+          <span class="name">클래스툴</span>
+          <span class="desc">실시간 수업</span>
+        </a>
+        <a class="link-card c-naver" href="https://www.naver.com" target="_blank" rel="noopener">
+          <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V4h5l6 9V4h5v16h-5l-6-9v9Z"/></svg></span>
+          <span class="name">네이버</span>
+          <span class="desc">검색·자료</span>
+        </a>
+        <a class="link-card c-google" href="https://www.google.com" target="_blank" rel="noopener">
+          <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5" stroke-linecap="round"/></svg></span>
+          <span class="name">구글</span>
+          <span class="desc">검색·번역</span>
+        </a>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function(){
+  const ringProgress = document.getElementById('ringProgress');
+  const ringWrap = document.getElementById('ringWrap');
+  const timeDisplay = document.getElementById('timeDisplay');
+  const stateDisplay = document.getElementById('stateDisplay');
+  const chipRow = document.getElementById('chipRow');
+  const startBtn = document.getElementById('startBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const setBtn = document.getElementById('setBtn');
+  const customMin = document.getElementById('customMin');
+  const customSec = document.getElementById('customSec');
+  const dustPivot = document.getElementById('dustPivot');
+
+  const CIRC = 2 * Math.PI * 100; // 628.3
+  let totalSeconds = 5 * 60;
+  let remainingSeconds = totalSeconds;
+  let timerId = null;
+  let running = false;
+  let lastWholeSecond = null;
+
+  const originalTitle = document.title;
+
+  function formatTime(s){
+    const m = Math.floor(s / 60).toString().padStart(2, '0');
+    const sec = Math.floor(s % 60).toString().padStart(2, '0');
+    return m + ':' + sec;
+  }
+
+  function pointOnRing(fractionRemaining){
+    // fractionRemaining: 1 -> full circle left (top), 0 -> none left
+    const angle = (1 - fractionRemaining) * 360 - 90; // degrees, start at top going clockwise
+    const rad = angle * Math.PI / 180;
+    const cx = 115, cy = 115, r = 100;
+    return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+  }
+
+  function spawnDust(x, y){
+    for(let i=0; i<3; i++){
+      const d = document.createElement('div');
+      d.className = 'dust';
+      const dx = (Math.random() - 0.5) * 26;
+      const dy = 14 + Math.random() * 18;
+      d.style.left = x + 'px';
+      d.style.top = y + 'px';
+      d.style.setProperty('--dx', dx + 'px');
+      d.style.setProperty('--dy', dy + 'px');
+      dustPivot.appendChild(d);
+      setTimeout(() => d.remove(), 950);
+    }
+  }
+
+  function render(){
+    const frac = totalSeconds > 0 ? remainingSeconds / totalSeconds : 0;
+    ringProgress.setAttribute('stroke-dashoffset', (CIRC * (1 - frac)).toFixed(1));
+    timeDisplay.textContent = formatTime(remainingSeconds);
+
+    const wholeSecond = Math.floor(remainingSeconds);
+    if(running && wholeSecond !== lastWholeSecond && remainingSeconds > 0){
+      lastWholeSecond = wholeSecond;
+      const p = pointOnRing(frac);
+      spawnDust(p.x, p.y);
+    }
+  }
+
+  function setChipActive(minutes){
+    chipRow.querySelectorAll('.chip').forEach(c => {
+      c.classList.toggle('active', parseInt(c.dataset.min, 10) === minutes);
+    });
+  }
+
+  function setTime(seconds, fromChip){
+    pause();
+    totalSeconds = seconds;
+    remainingSeconds = seconds;
+    lastWholeSecond = null;
+    lastBeepSecond = null;
+    ringWrap.classList.remove('ended', 'warning');
+    stateDisplay.textContent = '준비됨';
+    document.title = originalTitle;
+    render();
+  }
+
+  chipRow.addEventListener('click', (e) => {
+    const btn = e.target.closest('.chip');
+    if(!btn) return;
+    const minutes = parseInt(btn.dataset.min, 10);
+    setChipActive(minutes);
+    setTime(minutes * 60);
+  });
+
+  setBtn.addEventListener('click', () => {
+    const m = parseInt(customMin.value, 10) || 0;
+    const s = parseInt(customSec.value, 10) || 0;
+    if(m === 0 && s === 0) return;
+    setChipActive(-1);
+    setTime(m * 60 + s);
+  });
+
+  let lastBeepSecond = null;
+
+  function tick(){
+    remainingSeconds -= 0.1;
+    if(remainingSeconds <= 0){
+      remainingSeconds = 0;
+      render();
+      finish();
+      return;
+    }
+    render();
+
+    const wholeSecond = Math.ceil(remainingSeconds - 0.001);
+    if(wholeSecond <= 10 && wholeSecond >= 1 && wholeSecond !== lastBeepSecond){
+      lastBeepSecond = wholeSecond;
+      ringWrap.classList.add('warning');
+      stateDisplay.textContent = wholeSecond + '초 남음!';
+      playBeep(wholeSecond);
+    }
+  }
+
+  function getAudioCtx(){
+    if(!window.__chalkCtx){
+      window.__chalkCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    return window.__chalkCtx;
+  }
+
+  function playBeep(secondsLeft){
+    try{
+      const ctx = getAudioCtx();
+      const t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      // last 3 seconds beep a bit higher/sharper for urgency
+      osc.type = 'square';
+      osc.frequency.value = secondsLeft <= 3 ? 1050 : 830;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.13, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.16);
+    }catch(e){ /* audio not available */ }
+  }
+
+  function playPop(){
+    try{
+      const ctx = getAudioCtx();
+      const t = ctx.currentTime;
+
+      // low "thump" body of the pop
+      const osc = ctx.createOscillator();
+      const oscGain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(220, t);
+      osc.frequency.exponentialRampToValueAtTime(40, t + 0.18);
+      oscGain.gain.setValueAtTime(0.35, t);
+      oscGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+      osc.connect(oscGain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.22);
+
+      // noise burst for the "펑" crack
+      const bufferSize = ctx.sampleRate * 0.18;
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for(let i = 0; i < bufferSize; i++){
+        data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+      const noiseFilter = ctx.createBiquadFilter();
+      noiseFilter.type = 'bandpass';
+      noiseFilter.frequency.value = 1200;
+      const noiseGain = ctx.createGain();
+      noiseGain.gain.setValueAtTime(0.4, t);
+      noiseGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+      noise.connect(noiseFilter).connect(noiseGain).connect(ctx.destination);
+      noise.start(t);
+      noise.stop(t + 0.18);
+    }catch(e){ /* audio not available */ }
+  }
+
+  function finish(){
+    pause();
+    lastBeepSecond = null;
+    ringWrap.classList.remove('warning');
+    ringWrap.classList.add('ended');
+    stateDisplay.textContent = '시간 종료!';
+    playPop();
+    let flip = false;
+    const blink = setInterval(() => {
+      document.title = flip ? originalTitle : '⏰ 시간 종료!';
+      flip = !flip;
+    }, 900);
+    setTimeout(() => { clearInterval(blink); document.title = originalTitle; }, 6000);
+  }
+
+  function start(){
+    if(running || remainingSeconds <= 0) return;
+    running = true;
+    ringWrap.classList.remove('ended');
+    startBtn.textContent = '❚❚ 일시정지';
+    startBtn.classList.add('running');
+    stateDisplay.textContent = '진행 중';
+    timerId = setInterval(tick, 100);
+  }
+
+  function pause(){
+    running = false;
+    clearInterval(timerId);
+    startBtn.textContent = '▶ 시작';
+    startBtn.classList.remove('running');
+    if(remainingSeconds > 0 && remainingSeconds < totalSeconds){
+      stateDisplay.textContent = '일시정지';
+    }
+  }
+
+  startBtn.addEventListener('click', () => {
+    if(running) pause(); else start();
+  });
+
+  resetBtn.addEventListener('click', () => {
+    setTime(totalSeconds);
+  });
+
+  render();
+})();
+</script>
+
+</body>
+</html>
